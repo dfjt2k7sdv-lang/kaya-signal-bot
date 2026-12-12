@@ -20,6 +20,7 @@ def scan():
             out.append((p["id"],f'{a["name"]}\nCA: {ca}\nLikidite: ${liq:,.0f}\n5dk hacim: ${vol:,.0f}\nAlim/satim: {buys}/{sells}\nOn filtre; guvenlik veya kar garantisi degildir.'))
     return out
 if not token: raise SystemExit("TELEGRAM_BOT_TOKEN missing")
+logging.info("Signal worker started")
 offset=0
 chat=os.environ.get("TELEGRAM_CHAT_ID")
 seen=set()
@@ -30,9 +31,14 @@ while True:
             offset=u["update_id"]+1
             m=u.get("message",{})
             cid=str(m.get("chat",{}).get("id",""))
-            if not chat or cid!=chat: continue
+            if m.get("chat",{}).get("type")!="private": continue
+            if not chat and m.get("text","").split("@")[0]=="/start": chat=cid
+            if cid!=chat: continue
             cmd=m.get("text","").split("@")[0]
             if cmd=="/start": tg("sendMessage",chat_id=cid,text="Kaya Signal aktif. /scan ile canli havuz taramasi.")
+            if cmd=="/stop":
+                tg("sendMessage",chat_id=cid,text="Bildirimler durduruldu. /start ile yeniden baslat.")
+                chat=None
             if cmd=="/scan":
                 rows=scan()
                 tg("sendMessage",chat_id=cid,text="\n\n".join(x[1] for x in rows[:5]) or "Su anda filtreyi gecen havuz yok.")
